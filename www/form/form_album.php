@@ -60,6 +60,7 @@ $artisti = $query->fetchAll(PDO::FETCH_OBJ);
     <?php
         if ($albumPreciso != null && !empty($albumPreciso->getCopertina())) {
             echo "<p>Copertina attuale: " . htmlspecialchars($albumPreciso->getCopertina()) . "</p>";
+            echo "<img id='foto_attuale' src='images/".htmlspecialchars($albumPreciso->getCopertina())."'width='150'";
         }
         echo "<input type='hidden' name='vecchiaCopertina' value='" . htmlspecialchars($albumPreciso ? $albumPreciso->getCopertina() : '') . "'>";
     ?>

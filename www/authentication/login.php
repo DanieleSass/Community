@@ -16,13 +16,11 @@ try {
         $password = $_POST['Password'] ?? '';
 
         if(empty($username) || empty($password)){
-            echo "Errore: compila tutti i campi";
-            die;
+            $errore = "Errore: compila tutti i campi";
+            die();
         }
 
-        $sql_user = "SELECT * FROM Utenti WHERE 
-        Username = ?
-        ";
+        $sql_user = "SELECT * FROM Utenti WHERE Username = ?";
 
         $query_user = $pdo->prepare($sql_user);
         $query_user->execute(

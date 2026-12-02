@@ -5,12 +5,13 @@ require_once __DIR__ . '/classi/Artista.php';
 require_once __DIR__ . '/classi/Album.php';
 require_once __DIR__ . '/classi/Canzone.php';
 
+    //obbligato a loggarmi
    session_start();
     if (!isset($_SESSION['username'])) {
-        session_unset();
-        session_destroy();
+        //session_unset();
+        //session_destroy();
         header("Location: /authentication/login.php");
-        exit;
+        exit();
     }     
 
    $pdo = new PDO(
@@ -27,21 +28,29 @@ require_once __DIR__ . '/classi/Canzone.php';
 //VALORIZZO -> IN PARTICOLARE TIPO PER CAPIRE CHE FORM APRIRE
 //- > ID NEL MOMENTO IN CUI VOGLIO MODIFICARE QUALCOSA DI GIà ESISTENTE
 
+
+// FA CAPIRE CHE TIPO DI FORM VISUALIIZZARE
+
 //tipo modulo (form_xxx) da mostrare
 //info che prende da URL con get
 $tipo = $_GET['tipo'] ?? '';
 
 
 //id del record da modificare -> id vuoto -> nuovo record e non modifica
+
+//NEI FORM INCLUSI DINAMICAMENTE CON INCLUDE PER MOSTRARE (SE SI DEVE MODIFICARE) I DATI GIA' COMPILATI NEL FORM
 $id = $_GET['id'] ?? '';
 
     //controlla se siamo in modifica oppure in aggiunta
     //è una variabile aggiunta x semplificare la lettura/spiegazione codice
+
+    //USATA NEI FORM -> VEDI FORM ARTISTA x ESEMPIO
 $modifica = ($id != '');
 
 
 
     //quando premo salva/invia su uno dei form
+    //QUESTO CODICE SERVE PER SALVARE I DATI APPENA INSERITI
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     $cartella = "images/";     //la cartella per le foto dell'artista o copertina dell' album
@@ -56,6 +65,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['aggiungiArtista'])) {
 
         //recupera valori inseriti da utente
+        //LI DEVO RIPRENDERE PERCHE', DOPO CHE PREMO INVIO X MODIFICARE (id sarà valorizzato)/INSERIRE (id NON sarà valorizzatO)
+        //LE INFORMAZIONI PRESE CON IL GET SCOMPARIRANNO, PERò IO INVECE DEVO AVERE CON PERSISTENZA L'ID <CANTANTE, CAN..>
+        //ID INFATTI VIENE PASSATO PRENDENDOLO DAL GET (QUELLO POCO PIù SOPRA DI STE RIGHE) -> VEDI FORM ARTISTA X ESEMPIO
+        //E PASSATO CON CAMPO INPUT HIDDEN, MA DI FATTO IL VALORE VIENE PRESO CON IL GET, E POI RIPASSATO INDIETRO CON IL POST
+        //INFATTI RICALCOLO ANCHE VARIABILE "MODIFICA"
         $id = $_POST['id'] ?? '';
         
         //vedi form-artista
@@ -167,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         //re inserisce i collegamenti con album e canzoni
 
         //inserisce i nuovi collegamenti con album e canzone
-        //a prescindere se si è aggiunto oppure modificato artista
+        // !!! a prescindere se si è aggiunto oppure modificato artista
 
         //nel formartista infatti ho anche un checkbox che mi permette di inviare quali album sono associati al cantante
         $album = $_POST['album'] ?? array();
@@ -186,7 +200,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         header("Location: index.php");  //dopo aver premuto il bottono per salvare/modificare i dati
         //e aver salvato tutto nel db, ritorna nella pagina di landing
-        exit;
+        exit();
     }
     
 
@@ -300,7 +314,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         header("Location: index.php");
-        exit;
+        exit();
 }
 
 
@@ -399,7 +413,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
 
             header("Location: index.php");
-            exit;
+            exit();
         }
 }
 

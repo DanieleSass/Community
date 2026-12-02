@@ -6,8 +6,8 @@ session_start();
 
 //controlla che l'utente abbia effettuato il login
 if (!isset($_SESSION['username'])) {
-    session_unset();        //libera variabili di sessione
-    session_destroy();      //distrugge tutti i dati associati alla sessione corretnte
+    //session_unset();        //libera variabili di sessione
+    //session_destroy();      //distrugge tutti i dati associati alla sessione corretnte
     header("Location: /authentication/login.php");
     exit();
 }
@@ -40,16 +40,12 @@ try {
 
         $id = $_POST['id'];
 
-        //elimina i collegamenti nelle tabelle ponte
-        $query = $pdo->prepare("DELETE FROM Produce WHERE IdArtista = ?");
-        $query->execute([$id]);
-
-        $query = $pdo->prepare("DELETE FROM Compone WHERE IdArtista = ?");
-        $query->execute([$id]);
-
         //elimina l'artista
         $query = $pdo->prepare("DELETE FROM Artista WHERE IdArtista = ?");
         $query->execute([$id]);
+
+        //sfrutta i ondelete cascade -> ad eliminiare un artista comporta eliminare anche le sue associazioni in 
+        //produce e compone
 
     }
 
@@ -58,27 +54,14 @@ try {
 
         $id = $_POST['id'];
 
-        //elimina i collegamenti dell'album
-        $query = $pdo->prepare("DELETE FROM Produce WHERE IdAlbum = ?");
-        $query->execute([$id]);
-
-        //elimina i collegamenti degli artisti alle canzoni dell'album
-        $query = $pdo->prepare("
-            DELETE FROM Compone
-            WHERE IdCanzone IN (
-                SELECT IdCanzone FROM Canzone WHERE IdAlbum = ?
-            )
-        ");
-        $query->execute([$id]);
-
-        //elimina le canzoni dell'album
-        $query = $pdo->prepare("DELETE FROM Canzone WHERE IdAlbum = ?");
-        $query->execute([$id]);
-
         //elimina l'album
         $query = $pdo->prepare("DELETE FROM Album WHERE IdAlbum = ?");
         $query->execute([$id]);
 
+        //anche qua stesso identico concetto dell' artista->
+        //scompaiono i riferimenti all'album in produce
+
+        //grazie a ondelete set null mette a null id dell' album delle canzoni associate
     }
 
     //eliminazione canzone
@@ -86,19 +69,18 @@ try {
 
         $id = $_POST['id'];
 
-        //elimina i collegamenti nella tabella ponte
-        $query = $pdo->prepare("DELETE FROM Compone WHERE IdCanzone = ?");
-        $query->execute([$id]);
-
         //elimina la canzone
         $query = $pdo->prepare("DELETE FROM Canzone WHERE IdCanzone = ?");
         $query->execute([$id]);
+
+        //con delete cascade vengolo elim i riferimenti alle canzoni nella
+        //tabella Ccompone
 
     }
 
     //torna alla pagina principale
     header("Location: index.php");
-    exit;
+    exit();
 
 } catch(PDOException $e) {
     die("Errore di connessione");

@@ -8,6 +8,7 @@ try {
         getenv("DB_PASSWORD")
     );
 
+    //in refirmento al pulsante x registrarsi qua sotto
     if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $username = $_POST['Username'] ?? '';

@@ -6,7 +6,7 @@ services:
       - "127.0.0.1:${WEB_PORT:-8081}:80"
     volumes:
       - ./www:/var/www/html
-      - ./style:/var/www/html/style
+      #- ./style:/var/www/html/style
       #- ./style:/var/style/css
     environment:
       DB_HOST: db

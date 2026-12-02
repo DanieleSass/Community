@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../classi/Artista.php';
+//siccome è già presente il require_once su add.php e 
+//quindi è già caricata la classe, qua non servirebbe, messo x completezza
 
 //usa la pdo di add.php per evitare doppi colleegamenti
 
@@ -19,7 +21,7 @@ if ($modifica) {
     //recupero artista
     $query = $pdo->prepare("SELECT * FROM Artista WHERE IdArtista = ?");
     $query->execute([$id]);     //valore preso all' inizio di add.php con $GET[id]
-    $dati_artista = $query->fetch(PDO::FETCH_OBJ);
+    $dati_artista = $query->fetch(PDO::FETCH_OBJ);  //è solo un oggetto e non un array, posso fare solo fetch al posto di fetchall
 
     if (!$dati_artista) {
         die("Artista non trovato");
@@ -93,6 +95,7 @@ $canzoni = $query->fetchAll(PDO::FETCH_OBJ);
     <?php
         if ($artista != null && !empty($artista->getFoto())) {  //se ha già una foto la mostra come percorso
             echo "<p>Foto attuale: " . htmlspecialchars($artista->getFoto()) . "</p>";
+            echo "<img id='foto_attuale' src='images/".htmlspecialchars($artista->getFoto())."'width='150'";
         }
 
         //crea il campo invisibile che dopo viene mandato a add.php  per conservare la vecchia foto

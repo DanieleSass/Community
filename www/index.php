@@ -4,6 +4,9 @@
 //inluderlo una sola volta
 //DIR restituisce la cartella in cui si trova progetto -> /var/wwww/file
 //genera errore e interrompe esecuzione se file nonesiste
+
+//con questo CARICA le classi
+//DIR punta alla cartella in cui è contenuto questo documento (www)
 require_once __DIR__ . '/classi/Artista.php';
 require_once __DIR__ . '/classi/Album.php';
 require_once __DIR__ . '/classi/Canzone.php';
@@ -19,9 +22,15 @@ require_once __DIR__ . '/classi/Canzone.php';
 
         
         //recupera le opzioni che verranno poi inserite nel menu a tendina per gestire i filtri 
+        //FILTRI:
         $sql_artista_filtro = "SELECT * FROM Artista ORDER BY NomeArte";
         $query_artista_filtro = $pdo->query($sql_artista_filtro);
+        //fetch all recupera tutte le righe di output, trasformandolo in oggetto generico
+        //artisti è array che contiene diversi oggetti generici artisti (NON della classe artista)
         $artistiFiltro = $query_artista_filtro->fetchAll(PDO::FETCH_OBJ);
+        //così dopo ci accedo così: $artista->IdArtista
+        //e non $artista['IdArtista']
+        
 
         $sql_album_filtro = "SELECT * FROM Album ORDER BY Titolo";
         $query_album_filtro = $pdo -> query($sql_album_filtro);
@@ -33,11 +42,20 @@ require_once __DIR__ . '/classi/Canzone.php';
         $idArtista = $_GET['artista'] ?? '';
         $idAlbum = $_GET['album'] ?? '';
 
+
+
+
         //query artisti (prende tutti i campi di artista)
         //con left join così da vedere ancge artisti che non ha album associati
+        /*
         $sql_artista = "SELECT DISTINCT A.* FROM Artista A
         LEFT JOIN Produce P ON A.IdArtista = P.IdArtista
         LEFT JOIN Album ON P.IdAlbum = Album.IdAlbum
+        WHERE 1=1";
+        */
+        $sql_artista = "SELECT DISTINCT A.* FROM Artista A
+        LEFT JOIN Compone C ON A.IdArtista = C.IdArtista
+        LEFT JOIN Canzone CA ON C.IdCanzone = CA.IdCanzone
         WHERE 1=1";
         //il where 1=1 mi semplifica la gestione di eventuali filtri perchè non devo controllare se 
         //era già stata usata la parola chiave where o se devo concatenare la query con "and"
@@ -46,6 +64,8 @@ require_once __DIR__ . '/classi/Canzone.php';
         //se è stato applicato il filtro sull' album concatena alla query il filtro (con ovviamente il join)
         if ($idArtista != '') {
             $sql_artista .= " AND A.IdArtista = :artista";
+            //":ARTISTA" VIENE VALORIZZATO SOTTO
+            
             // ":artista" è un segnaposto non posizionale come il "?" ma nominale -> si basa sul nome e non sulla sua posizione
             //più semplice da gestire nel momento in cui non è obbligatorio inserire dei filtri
         }
@@ -54,7 +74,7 @@ require_once __DIR__ . '/classi/Canzone.php';
         //come abbiamo fatto in java
         //per ragioni di sicurezza
         if ($idAlbum != '') {
-            $sql_artista .= " AND Album.IdAlbum = :album";
+            $sql_artista .= " AND CA.IdAlbum = :album";
         }
 
         $sql_artista .= " ORDER BY A.NomeArte";
@@ -144,6 +164,8 @@ require_once __DIR__ . '/classi/Canzone.php';
         //query canzoni
         // per ricavara anche possibile album di appartenenza
         //per ricavare anche autori 
+
+        //LEFT per non perdere canzoni che non hanno un album/artista associato
             $sql_canzoni = "
                 SELECT C.*, AL.Titolo AS NomeAlbum,
                 GROUP_CONCAT(DISTINCT A.NomeArte SEPARATOR ', ') AS Artisti
@@ -164,6 +186,7 @@ require_once __DIR__ . '/classi/Canzone.php';
             $sql_canzoni .= " AND C.IdAlbum = :album";
         }
 
+        //GROUP BY perchè concat è funzione di aggregazione
         $sql_canzoni .= " GROUP BY C.IdCanzone, AL.Titolo ORDER BY C.Titolo";
 
         $query_canzoni = $pdo->prepare($sql_canzoni);
@@ -179,7 +202,21 @@ require_once __DIR__ . '/classi/Canzone.php';
         $query_canzoni->execute();
         $dati_canzoni = $query_canzoni->fetchAll(PDO::FETCH_OBJ);
 
+
+
         $canzoni = array();
+
+
+
+                //per mostrare nella tabella a quale album appartiene quella canzone
+        //e da chi è stata cantata
+        
+        //ARRAY ASSOCIATIVI PER MOSTRARE INFORMAZIONI DI CANTANTI/ALBUM ASSOCIATI A QUELLA CANZONE
+        //NELLA TABELLA CANZONI
+            $artistiCanzoni = array();  //artisti di ogni canzone
+            $albumCanzoni = array();    //album di ogni canzone
+
+
 
         foreach ($dati_canzoni as $c) {
             $canzoni[] = new Canzone(
@@ -191,14 +228,11 @@ require_once __DIR__ . '/classi/Canzone.php';
                 $c->Ascolti,
                 $c->IdAlbum
             );
-        }
 
-        //per mostrare nella tabella a quale album appartiene quella canzone
-        //e da chi è stata cantata
-            $artistiCanzoni = array();
-            $albumCanzoni = array();
 
-            foreach ($dati_canzoni as $c) {
+
+
+
                 //usando idcanzone come indice, inserisci artisti di quella canzone
                 //array associativo
                 //chiave = id canzone
@@ -207,8 +241,9 @@ require_once __DIR__ . '/classi/Canzone.php';
 
                 //usando idcanzone come indice, inserisci album di appartenenza di quella canzone
                 $albumCanzoni[$c->IdCanzone] = $c->NomeAlbum;   //nome NomeAlbum creato nella query con AS
-            }
 
+
+        }
 
     }
     catch(PDOException $e) {
@@ -249,11 +284,12 @@ require_once __DIR__ . '/classi/Canzone.php';
 <!-- name stabilisce nome parmetro-->
 
     <!-- il name artistsa  viene usato sopra per recuperare poi il valore con GET -->
-    <select name="artista" onchange="this.form.submit()">
+    <select name="artista" onchange="this.form.submit()">   <!-- siccome non c'è pulsante, 
+        al cambiare di un'opzione ricarica la pagina completa-->
         <option value="">Tutti gli artisti</option> <!-- opzione di default -->
 
         <?php
-        foreach ($artistiFiltro as $a) {
+        foreach ($artistiFiltro as $a) {    //artistiFiltro preso da query
             //costruisce il tag per scegliere quel valore di quel filtro
             echo '<option value="'   .   $a->IdArtista  .   '"'   ;
             //logica per gestire la selezione, cioè ogni volta che cambio selezione
@@ -275,7 +311,7 @@ require_once __DIR__ . '/classi/Canzone.php';
     <!-- quando cambia filtro ricarica la pagina -->
     <select name="album" onchange="this.form.submit()">
         <option value="">Tutti gli album</option>
-            <?php
+            <?php   
             foreach ($albumFiltro as $a) {
                 //costruisce il tag per scegliere quel valore del filtro
                 echo '<option value="' . $a->IdAlbum . '"';
@@ -291,9 +327,6 @@ require_once __DIR__ . '/classi/Canzone.php';
     <a href="index.php">Reset filtri</a>
 
     </form>
-
-
-
 
     <?php
     //se non c'è niente stampa questo ed esce
@@ -317,11 +350,12 @@ require_once __DIR__ . '/classi/Canzone.php';
         </thead>
         <tbody>
             <?php
-            foreach ($artisti as $artista) {
+            foreach ($artisti as $artista) {    //array di oggetti artista
                 //crea una nuova riga della tabella
                 echo '<tr>';
                 //inserisce artista nelle celle
-                echo '<td>' . htmlspecialchars($artista->getNomeArte() ?? '') . '</td>';
+                // il ?? controlla se è null e stampa stringa vuota
+                echo '<td>' . htmlspecialchars($artista->getNomeArte() ?? '') . '</td>';    
                 echo '<td>' . htmlspecialchars($artista->getNome() ?? '') . '</td>';
                 echo '<td>' . htmlspecialchars($artista->getCognome() ?? '') . '</td>';
                 echo '<td>' . htmlspecialchars($artista->getNazionalita() ?? '') . '</td>';
@@ -342,12 +376,18 @@ require_once __DIR__ . '/classi/Canzone.php';
 
                 //il link <a> utilizza automaticamente il metodo GET quando si sposta da pagina a pagina
                 //qua inoltre uso get perchè poi il form artista dovrà recuperare i dati e mostrarli a schermo
+
+                //get xk devo richiedere/recuperare info -> dire ad add.php quale artista toccare
+                //php recupera dati artista e mette nel form        
                 echo '<a href="add.php?tipo=artista&id=' . $artista->getIdArtista() . '">Modifica</a>';
                 
                 
                 //la " \" serve per poter inserire apostrofo e quindi stringa senza chiudere la stringa che la contiene (quindi tag html)
                 //per modificare il db uso il metodo post, che è associabile a un form
-                echo '<form method="POST" action="delete.php" onsubmit="return confirm(\'Sicuro?\');">';
+
+                //con pulsante delete invece è un' "operazione" quindi uso il PSOT
+                echo '<form method="POST" action="delete.php" onsubmit="return confirm(\'Sicuro?\');">';    //chiede conferma prima di eliminare
+                //valore che verrà passato di nascosto al delete.php
                 echo '<input type="hidden" name="id" value="' . $artista->getIdArtista() . '">';
                 echo '<button type="submit" name="eliminaArtista">Elimina</button>';
                 echo '</form>';
